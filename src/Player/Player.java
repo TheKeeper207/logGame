@@ -118,12 +118,13 @@ public abstract class Player {
         // movement of player
         for(int i = 0; i < VELOCITYX; i++){
             xSpeed = posLeft ? -1 : posRight ? 1 : xSpeed;
-            
             if(posSpace && !spaceLock) jump(map);
 
             //updates movement if possible 
             if(canMove(posX + (int)xSpeed, posY -1, width, height,map)) { 
+                //one screen code
                 posX += xSpeed;
+
                 //scrolling code
                 //setWorldX(worldX += xSpeed);
 
