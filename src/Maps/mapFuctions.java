@@ -7,7 +7,16 @@ import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Random;
+
 import javax.imageio.ImageIO;
+
+import Entity.Entity;
+import Entity.pinky;
 
  /*  
     * this class is used to print all the
@@ -25,11 +34,13 @@ public class mapFuctions {
     // variables for grids
     private static int[][] tempGrid;
     public static int[][] grid;
+    private static Map<String,Entity> entityList = new HashMap<>();
 
     // X cords for spawn various entitys
     public double tileSizeX = 40;
     public double tileSizeY = 40;
     private int GRID_HEIGHT, GRID_WIDTH;
+    public Random fun_val = new Random();
 
     private int startRow = 0;
     private int startCol = 0;
@@ -38,6 +49,7 @@ public class mapFuctions {
 
     final GamePanel gamePanel;
     final Player player;
+
 
     // creates grid and gets size of grid
     public mapFuctions(String imagePath, GamePanel gamePanel){
@@ -60,9 +72,9 @@ public class mapFuctions {
     public void paint(Graphics2D g2D) throws IOException{
 
         startCol = Math.max(0, (int) (-player.getWorldX() / tileSizeX));
-        //endCol = Math.min(GRID_WIDTH, (int) ((player.getWorldX() + gamePanel.getWidth()/ 1.2) / tileSizeX));
+        endCol = Math.min(GRID_WIDTH, (int) ((player.getWorldX() + gamePanel.getWidth()+40) / tileSizeX));
         startRow = Math.max(0, (int) (-player.getWorldY() / tileSizeY));
-        //endRow = Math.min(GRID_HEIGHT, (int) ((-player.getWorldY() + gamePanel.getWidth()/1.2) / tileSizeY));
+        endRow = Math.min(GRID_HEIGHT, (int) ((player.getWorldY() + gamePanel.getHeight()+40) / tileSizeY));
 
         // decrease render distance
         for ( int row = 0; row < endRow; row++) {
@@ -83,31 +95,38 @@ public class mapFuctions {
                        //scrolling code
                        //x - player.getWorldX() + player.getPosX()
                        //y - player.getWorldY() + player.getPosY()
-                       g2D.fillRect(x - player.getWorldX(),y, (int)tileSizeX, (int)tileSizeY);
+                       g2D.fillRect(x - player.getWorldX(),y - player.getWorldY(), (int)tileSizeX, (int)tileSizeY);
                     
                     }
 
                     case 0x2 -> {
                        g2D.setColor(Color.lightGray);
-                       g2D.fillRect(x - player.getWorldX(), y, (int)tileSizeX, (int)tileSizeY);
+                       g2D.fillRect(x - player.getWorldX(),y - player.getWorldY(), (int)tileSizeX, (int)tileSizeY);
         
                     }
 
                     case 0x3 -> {
-                       g2D.setColor(Color.PINK);
-                       g2D.fillRect(x - player.getWorldX(), y, (int)tileSizeX, (int)tileSizeY);
+                        Entity pink = new pinky(x - player.getWorldX(), y - player.getWorldY(), (int)tileSizeX, (int)tileSizeY);
+                        if (entityList.get(pink.getOriginX()+ " " +pink.getOriginY()) != null){ 
+                            break;
+                        }
+
+                        else if (fun_val.nextInt(500) == 1){
+                        entityList.put(pink.getOriginX()+ " " +pink.getOriginY(), pink);
+
+                        }
         
                     }
 
                     case 0x4 -> {
                        g2D.setColor(Color.lightGray);
-                       g2D.fillRect(x - player.getWorldX(), y, (int)tileSizeX, (int)tileSizeY);
+                       g2D.fillRect(x - player.getWorldX(), y - player.getWorldY(), (int)tileSizeX, (int)tileSizeY);
         
                     }
 
                     case 0x5 -> {
                        g2D.setColor(Color.lightGray);
-                       g2D.fillRect(x - player.getWorldX(), y, (int)tileSizeX, (int)tileSizeY);
+                       g2D.fillRect(x - player.getWorldX(), y - player.getWorldY(), (int)tileSizeX, (int)tileSizeY);
         
                     }
 
@@ -117,6 +136,26 @@ public class mapFuctions {
             }
 
         }
+    }
+
+    /*
+     * this is where all entitys are handled and updated
+     * by running though all entitys that have spawned
+     */
+    public void handleEntities(Graphics2D g2D) throws IOException{
+        ArrayList<String> tempList = new ArrayList<>();
+        for(Entity e : entityList.values()){
+            if (e.updateInstructions(g2D) == 0){
+                e.deathInstructions(g2D);
+                tempList.add(e.getOriginX()+ " " +e.getOriginY());
+
+            }
+        }
+
+        for(String s : tempList){
+            entityList.remove(s);
+        }
+
     }
 
     /*
@@ -153,6 +192,7 @@ public class mapFuctions {
 
     private static int getTileTypeFromColor(Color color) {
         //Dirt
+       // if (color.getRed() >= 1 && color.getBlue() >= 1 && color.getGreen() >= 1){
         if (color.getRed() == 34 && color.getBlue() == 76 && color.getGreen() == 177) {
             return 0x1;
 

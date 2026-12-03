@@ -23,7 +23,7 @@ public class GamePanel extends Canvas {
 
     public GamePanel(Avatar player){
         this.player = player;
-        map = new mapFuctions("src\\\\pictures\\\\yosakhMap.png",this);
+        map = new mapFuctions("src\\pictures\\yosakhMap.png",this);
         //src\pictures\demoWorld0.2.png
         //src\\pictures\\yosakhMap.png
         setSize(SCREEN_WIDTH, SCREEN_HEIGHT);
@@ -67,7 +67,10 @@ public class GamePanel extends Canvas {
         g2d.fillRect(0, 0, getWidth(), getHeight());
 
         //draws map     
-        try {map.paint(g2d);}
+        try {
+            map.paint(g2d);
+            map.handleEntities(g2d);
+            }
         catch (IOException e) {}
 
         player.drawPlayer(g2d);

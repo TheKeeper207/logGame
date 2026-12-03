@@ -9,15 +9,16 @@ import java.awt.event.KeyEvent;
 /*
  * this player class is the blueprint of a player
  * this has no ties to the entity class
- * what this class can do as of 1/12/26
+ * what this class can do as of 8/11/26
  * 1. Draw sprite persenting itself
  * 2. Create a hitbox
  * 3. Create a render hitbox (if an entity or later "block" is inside-
  *    then it gets to interact with player) this is to save processing power.
  * 4. Display hitbox
- * 5. Update players movments (done by using KeyLogic)
+ * 5. Update players movements (done by using KeyLogic)
+ *    Also added scrolling in the X direction.
  * 6. updates if keys are pressed or released (done by using KeyList)
- * 7. Can update players movments without keys
+ * 7. Can update players movements without keys
  * 8. getter and setters for it's position and size on screen
  * 9. decide if player jumps
  * 10. sets gravity for player
@@ -48,7 +49,7 @@ public abstract class Player {
     final protected double gravity = 0.360d;
     final protected int jumpForce = -10;
     final protected int terminalVelocity = 16;
-    final private int VELOCITYX = 4;
+    final private int VELOCITYX = 5;
     protected double velocityY = 0;
 
     public Player(int posY, int posX, int width, int height){
@@ -79,8 +80,8 @@ public abstract class Player {
 
     // check if player intersected a tile 
     public boolean isSolid(int x, int y,mapFuctions map){
-    double xIndex = ((x  + getWorldX() /*- getPosX()*/) / map.tileSizeX);
-    double yIndex = ((y /*+  getWorldY() - getPosY()*/) / map.tileSizeY);
+    double xIndex = ((x  + getWorldX()) / map.tileSizeX);
+    double yIndex = ((y + getWorldY()) / map.tileSizeY);
 
     int place;
     try {place = mapFuctions.grid[(int)yIndex][(int)xIndex];} 
@@ -129,8 +130,6 @@ public abstract class Player {
                 //setWorldX(worldX += xSpeed);
 
             }
-
-            //if(canMove(posX, posY + (int)ySpeed, width, height,map)) posY += ySpeed;
               
         }
 
@@ -271,7 +270,7 @@ public abstract class Player {
      */
 
     public void applyGravity(mapFuctions map){ 
-        // sees if player is in fallfall
+        // sees if player is in freefall
         if(canMove(posX , posY + (int)velocityY, width, height,map)){
             //adds gravity(0.375) to velocityY
             velocityY += gravity;
@@ -282,13 +281,13 @@ public abstract class Player {
             // adds velocity to the players Y position
             posY += velocityY;
 
-            // for Y scrolling
-            //worldY += velocityY;
+            //for Y scrolling
+            //setWorldY(worldY += velocityY);
 
         }
 
         //checks if player bonks a wall
-        else if (velocityY < 0) velocityY = 0.5;
+        else if (velocityY < 0) velocityY = 1;
 
         //checks if player hits ground 
         else velocityY = 0;  

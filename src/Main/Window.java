@@ -18,7 +18,7 @@ public class Window extends JFrame{
         setLocationRelativeTo(null);
         gp.addKeyListener(inputHandler);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
-        setResizable(false);
+        //setResizable(false);
         add(gp);
         
         //init buffer (less screen tearing)
