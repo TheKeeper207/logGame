@@ -1,5 +1,9 @@
+
 package Maps;
 
+import Entity.Entity;
+import Entity.Spawner;
+import Entity.pinky;
 import Main.GamePanel;
 import Player.Player;
 import java.awt.Color;
@@ -8,210 +12,314 @@ import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Random;
-
 import javax.imageio.ImageIO;
 
-import Entity.Entity;
-import Entity.pinky;
-
- /*  
-    * this class is used to print all the
-    * Entity's,Blocks and other unique type of Object.
-     A grid is made to put the entitys in a certain order though entity's after spawn 
-     are no longer tied to their spot.
-    * what this class can do as of 9/2/25
-    * 1. Paint all items form the image that was used to create the map
-    * 2. print the entitys(useful for keeping them for long scrolling stages)
-    * 3. covert image to a grid by using the colors 
-    * 4. looking at the colors to assign numbers to print blocks or entity's
-*/
+/*
+ * this class is used to print all the
+ * Entity's, Blocks and other unique types of Object.
+ *
+ * A grid is made to put the entities in a certain order
+ * though entities after spawn are no longer tied to their spot.
+ *
+ * what this class can do as of 12/03/26:
+ *
+ * 1. Paint all items from the image that was used to create the map
+ * 2. Print the entities (useful for keeping them for long scrolling stages)
+ * 3. handles spawners aprox to the player
+ * 4. Convert image to a grid by using the colors
+ * 5. Looking at the colors to assign numbers to print blocks or entities
+ */
 
 public class mapFuctions {
+
     // variables for grids
     private static int[][] tempGrid;
-    public static int[][] grid;
-    private static Map<String,Entity> entityList = new HashMap<>();
 
-    // X cords for spawn various entitys
+    public static int[][] grid;
+
+    //spawners that are NEVER DELETED unless deloaded -- not needed till around 1.0.
+    public static Map<String, Spawner> spawnerList = new HashMap<>();
+
+    //currently spawned entities
+    public static ArrayList<Entity> activeEntities = new ArrayList<>();
+
+    // temporary lists for entities
+    public static ArrayList<Entity> tempAddList = new ArrayList<>();
+
+    public static ArrayList<Entity> tempRemList = new ArrayList<>();
+
+    // X and Y cords for tiles
     public double tileSizeX = 40;
     public double tileSizeY = 40;
-    private int GRID_HEIGHT, GRID_WIDTH;
-    public Random fun_val = new Random();
 
+     final private int GRID_HEIGHT;
+     final private int GRID_WIDTH;
+
+    // defines start of end of the rows and columns
     private int startRow = 0;
     private int startCol = 0;
     private int endRow = 0;
     private int endCol = 0;
 
-    final GamePanel gamePanel;
-    final Player player;
+    // spawner culling
+    private final double SPAWNER_UPDATE_DISTANCE = 800;
+    private final double SPAWNER_UPDATE_DISTANCE_SQ =
+            SPAWNER_UPDATE_DISTANCE * SPAWNER_UPDATE_DISTANCE;
 
+    final GamePanel GAMEPANEL;
+    final Player PLAYER;
 
     // creates grid and gets size of grid
-    public mapFuctions(String imagePath, GamePanel gamePanel){
-        try {grid = convertImageToMap(imagePath);}
-        catch (IOException e) {}
-        this.gamePanel = gamePanel;
-        player = gamePanel.player;
+    public mapFuctions(String imagePath, GamePanel gamePanel) {
+
+        try {
+            grid = convertImageToMap(imagePath);
+        }
+        catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+
+        this.GAMEPANEL = gamePanel;
+
+        PLAYER = gamePanel.player;
 
         this.GRID_HEIGHT = grid.length;
-        this.GRID_WIDTH = (grid.length > 0) ? grid[0].length : 0; 
-        endRow = tempGrid.length;
-        endCol = tempGrid[0].length;
 
+        this.GRID_WIDTH = (grid.length > 0) ? grid[0].length : 0;
+
+        endRow = GRID_HEIGHT;
+        endCol = GRID_WIDTH;
     }
 
     /*
-     * this is where all entitys and blocks are created
-     * by running though each row and col in the grid map
+     * this is where all entities and blocks are created
+     * by running through each row and col in the grid map
      */
-    public void paint(Graphics2D g2D) throws IOException{
+    public void paint(Graphics2D g2D) throws IOException {
 
-        startCol = Math.max(0, (int) (-player.getWorldX() / tileSizeX));
-        endCol = Math.min(GRID_WIDTH, (int) ((player.getWorldX() + gamePanel.getWidth()+40) / tileSizeX));
-        startRow = Math.max(0, (int) (-player.getWorldY() / tileSizeY));
-        endRow = Math.min(GRID_HEIGHT, (int) ((player.getWorldY() + gamePanel.getHeight()+40) / tileSizeY));
+        startCol = Math.max(0,(int)(-PLAYER.getWorldY() / tileSizeY));
+
+        endCol = Math.min(GRID_WIDTH,(int)((PLAYER.getWorldY() + GAMEPANEL.getWidth() + 40) / tileSizeY) + 1);
+
+        startRow = Math.max(0,(int)(-PLAYER.getWorldX() / tileSizeX));
+
+        endRow = Math.min(GRID_HEIGHT,(int)((PLAYER.getWorldX()+ GAMEPANEL.getHeight() + 40) / tileSizeX) + 1);
 
         // decrease render distance
-        for ( int row = 0; row < endRow; row++) {
-                
-            for (int col = 0; col < endCol; col++) {
+        for (int row = startRow; row < endRow; row++) {
 
-         /*for ( int row = startRow; row < endRow; row++) {
+            for (int col = startCol; col < endCol; col++) {
 
-            for (int col = startCol; col < endCol; col++) {*/
+                // sets up cords relative to the camera -- planned only for hard mode.
+                int x = (int)(col * tileSizeX);
+                int y = (int)(row * tileSizeY);
 
-                int x = (int) (col * tileSizeX);
-                int y = (int) (row * tileSizeY);
+                int screenX = x - PLAYER.getWorldX();
+                int screenY = y - PLAYER.getWorldY();
 
-                switch (grid[row][col]){
+                // spawns based on hexes gathered from the map
+                switch (grid[row][col]) {
 
+                    // grass
                     case 0x1 -> {
-                       g2D.setColor(Color.GREEN);
-                       //scrolling code
-                       //x - player.getWorldX() + player.getPosX()
-                       //y - player.getWorldY() + player.getPosY()
-                       g2D.fillRect(x - player.getWorldX(),y - player.getWorldY(), (int)tileSizeX, (int)tileSizeY);
-                    
+                        g2D.setColor(Color.GREEN);
+                        g2D.fillRect(screenX,screenY,(int)tileSizeX,(int)tileSizeY);
+
                     }
 
+                    //stone - placeholder
+                    case 0x7 -> {
+                        g2D.setColor(Color.LIGHT_GRAY);
+                        g2D.fillRect(screenX,screenY,(int)tileSizeX,(int)tileSizeY);
+
+                    }
+
+                    //dirt mound - place holder
+                    case 0x8 -> {
+                        g2D.setColor(Color.LIGHT_GRAY);
+                        g2D.fillRect(screenX,screenY,(int)tileSizeX,(int)tileSizeY);
+
+                    }
+
+                    //dugged hole - placeholder
+                    case 0x9 -> {
+                        g2D.setColor(Color.LIGHT_GRAY);
+                        g2D.fillRect(screenX,screenY,(int)tileSizeX,(int)tileSizeY);
+
+                    }
+
+                    //darkness
+                    case 0xA -> {
+                        g2D.setColor(Color.BLACK);
+                        g2D.fillRect(screenX,screenY,(int)tileSizeX,(int)tileSizeY);
+
+                    }
+
+                    //power up? - undecided
+                    case 0xB -> {
+                        g2D.setColor(Color.LIGHT_GRAY);
+                        g2D.fillRect(screenX,screenY,(int)tileSizeX,(int)tileSizeY);
+
+                    }
+
+
+                    // Trees -- placeholder
                     case 0x2 -> {
-                       g2D.setColor(Color.lightGray);
-                       g2D.fillRect(x - player.getWorldX(),y - player.getWorldY(), (int)tileSizeX, (int)tileSizeY);
-        
+                        g2D.setColor(Color.LIGHT_GRAY);
+                        g2D.fillRect(screenX,screenY,(int)tileSizeX,(int)tileSizeY);
                     }
 
+                    // Pinky spawner -- not planning as of 12/04/26 to spawn on it's own.
+                    // semi finished 
                     case 0x3 -> {
-                        Entity pink = new pinky(x - player.getWorldX(), y - player.getWorldY(), (int)tileSizeX, (int)tileSizeY);
-                        if (entityList.get(pink.getOriginX()+ " " +pink.getOriginY()) != null){ 
-                            break;
+                        String key = col + " " + row;
+
+                        // only make one spawner 
+                        if (!spawnerList.containsKey(key)) {
+
+                            // creates a spawner that creates pinkies
+                            Spawner spawner = new Spawner(y,x,() -> new pinky(y,x,(int)tileSizeX,(int)tileSizeY));
+                            spawnerList.put(key, spawner);
+ 
                         }
 
-                        else if (fun_val.nextInt(500) == 1){
-                        entityList.put(pink.getOriginX()+ " " +pink.getOriginY(), pink);
-
-                        }
-        
                     }
 
+                    //bird spawner - placeholder
                     case 0x4 -> {
-                       g2D.setColor(Color.lightGray);
-                       g2D.fillRect(x - player.getWorldX(), y - player.getWorldY(), (int)tileSizeX, (int)tileSizeY);
-        
+                        g2D.setColor(Color.LIGHT_GRAY);
+                        g2D.fillRect(screenX,screenY,(int)tileSizeX,(int)tileSizeY);
+
                     }
 
+                    //worm spawner - placeholder
                     case 0x5 -> {
-                       g2D.setColor(Color.lightGray);
-                       g2D.fillRect(x - player.getWorldX(), y - player.getWorldY(), (int)tileSizeX, (int)tileSizeY);
-        
+                        g2D.setColor(Color.LIGHT_GRAY);
+                        g2D.fillRect(screenX,screenY,(int)tileSizeX,(int)tileSizeY);
+
                     }
 
+                    //rando spawner - placeholder
+                    case 0x6 -> {
+                        g2D.setColor(Color.LIGHT_GRAY);
+                        g2D.fillRect(screenX,screenY,(int)tileSizeX,(int)tileSizeY);
+
+                    }
 
                 }
-
             }
-
         }
     }
 
     /*
-     * this is where all entitys are handled and updated
-     * by running though all entitys that have spawned
+     * this is where all entities are handled and updated
+     *
+     * spawners are handled separately from active entities
+     * so that spawners are never removed when an entity dies
      */
-    public void handleEntities(Graphics2D g2D) throws IOException{
-        ArrayList<String> tempList = new ArrayList<>();
-        for(Entity e : entityList.values()){
-            if (e.updateInstructions(g2D) == 0){
+    public void handleEntities(Graphics2D g2D) throws IOException {
+
+        // update all permanent spawners
+        for (Spawner s : spawnerList.values()) {
+
+            double dx = s.getPosX() - PLAYER.getWorldX();
+            double dy = s.getPosY() - PLAYER.getWorldY();
+
+            double distanceSquared = dx * dx + dy * dy;
+
+            // only update spawners close to the player
+            if (distanceSquared <= SPAWNER_UPDATE_DISTANCE_SQ) {
+                s.updateInstructions(g2D);
+
+            }
+        }
+
+        // add newly spawned entities
+        activeEntities.addAll(tempAddList);
+
+        tempAddList.clear();
+
+        // update all active entities
+        for (int i = activeEntities.size() - 1; i >= 0; i--) {
+
+            Entity e = activeEntities.get(i);
+
+            if (e.updateInstructions(g2D) <= 0) {
+
                 e.deathInstructions(g2D);
-                tempList.add(e.getOriginX()+ " " +e.getOriginY());
 
+                tempRemList.add(e);
             }
         }
 
-        for(String s : tempList){
-            entityList.remove(s);
-        }
+        // remove dead entities
+        activeEntities.removeAll(tempRemList);
 
+        tempRemList.clear();
     }
 
     /*
-     * Gets images width and height 
-     * these getters are put into tempGrid
-     * for every spot in tempGrid it gets the color and 
-     * decides what that color means (explan later in the next method)
-     * adds number it gets form the method
+     * Gets image width and height.
+     *
+     * These getters are put into tempGrid.
+     * For every spot in tempGrid it gets the color and
+     * decides what that color means (explained later).
+     *
+     * Adds the number it gets from the method.
      */
+    public static int[][] convertImageToMap(String imagePath)
+            throws IOException {
 
-    public static int[][] convertImageToMap(String imagePath) throws IOException{
-        BufferedImage image = ImageIO.read(new File(imagePath));  
-        int imageWidth = image.getWidth();               
-        int imageHeight = image.getHeight();    
-        tempGrid = new int[imageHeight][imageWidth];   
+        BufferedImage image = ImageIO.read(new File(imagePath));
+
+        int imageWidth = image.getWidth();
+        int imageHeight = image.getHeight();
+
+        tempGrid = new int[imageHeight][imageWidth];
 
         for (int y = 0; y < imageHeight; y++) {
+
             for (int x = 0; x < imageWidth; x++) {
-                Color pixelColor = new Color(image.getRGB(x, y));  
-                tempGrid[y][x] = getTileTypeFromColor(pixelColor);      
+
+                // read pixel directly instead of creating a Color object
+                int pixelColor = image.getRGB(x, y);
+                tempGrid[y][x] = getTileTypeFromColor(pixelColor);
             }
-
         }
-            
-        return tempGrid;  
 
+        return tempGrid;
     }
 
     /*
      * uses color to see how red it is
-     * then matches it to a number that will be used to create an Object on screen
+     * then matches it to a number that will be used to create
+     * a block or entity on screen
+     *
      * if none apply then it will be blank
-    */
+     */
+    private static int getTileTypeFromColor(int color) {
 
-    private static int getTileTypeFromColor(Color color) {
-        //Dirt
-       // if (color.getRed() >= 1 && color.getBlue() >= 1 && color.getGreen() >= 1){
-        if (color.getRed() == 34 && color.getBlue() == 76 && color.getGreen() == 177) {
+        int red = (color >> 16) & 0xFF;
+        int green = (color >> 8) & 0xFF;
+        int blue = color & 0xFF;
+
+        // Dirt
+        if (red == 34 && blue == 76 && green == 177) {
             return 0x1;
-
         }
 
-        //trees
-        if (color.getRed() == 245 && color.getBlue() == 156 && color.getGreen() == 228) {
+        // Trees 
+        if (red == 245 && blue == 156 && green == 228) {
             return 0x2;
-
         }
 
-        //pink thing
-        if (color.getRed() == 255 && color.getBlue() ==177 && color.getGreen() == 163) {
+        // Pink thing
+        if (red == 255 && blue == 177 && green == 163) {
             return 0x3;
-
         }
 
-        return 0x0;    
-
+        return 0x0;
     }
-
 }

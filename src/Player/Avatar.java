@@ -4,6 +4,8 @@ import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 
+// This is the pinky sub class -- not sure if i should leave major notes.
+
 public class Avatar extends Player {
     public Avatar(int posY, int posX, int width, int height){
         super(posY,posX,width,height);
@@ -11,6 +13,7 @@ public class Avatar extends Player {
 
     }
 
+    //draws the player
     @Override
     public void drawPlayer(Graphics2D g2d){
         g2d.setColor(Color.RED);
@@ -18,18 +21,21 @@ public class Avatar extends Player {
 
     }
 
+    // will be use for entitys such as pinky
     @Override
     public Rectangle mainHitbox() {
         // TODO Auto-generated method stub
         throw new UnsupportedOperationException("Unimplemented method 'mainHitbox'");
     }
 
+    // debug 
     @Override
     public void showHitbox(Graphics2D g2d) {
         // TODO Auto-generated method stub
         throw new UnsupportedOperationException("Unimplemented method 'showHitbox'");
     }
 
+    // from older verions of te game
     @Override
     public Rectangle interactHitbox() {
         // TODO Auto-generated method stub

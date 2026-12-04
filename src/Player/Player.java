@@ -9,7 +9,7 @@ import java.awt.event.KeyEvent;
 /*
  * this player class is the blueprint of a player
  * this has no ties to the entity class
- * what this class can do as of 8/11/26
+ * what this class can do as of 12/03/26
  * 1. Draw sprite persenting itself
  * 2. Create a hitbox
  * 3. Create a render hitbox (if an entity or later "block" is inside-
@@ -36,7 +36,6 @@ public abstract class Player {
 
     protected int width;
     protected int height;
-
 
     protected boolean posUp;
     protected boolean posDown;

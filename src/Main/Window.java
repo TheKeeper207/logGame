@@ -1,67 +1,114 @@
+
 package Main;
 
 import Player.Avatar;
+import java.util.concurrent.locks.LockSupport;
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
 
-public class Window extends JFrame{
-      Avatar player = new Avatar(400, 200, 30, 30); 
-      KeyLogic inputHandler = new KeyLogic(player);
-      GamePanel gp = new GamePanel(player);
-     
+/*
+* This class is used to create the window
+*define the window and set up the classes that are used for visuals/inputs.
+*Also sets up the loop for the game itself
+*
+*Heres what the class can do as of 12/03/26
+*
+*1. Set up gamepanel and Jframe settings
+*2. Setting up gameloop such as -- determining frames and executing render logic.
+*Setting up thread to start.
+*3. Creates window.
+*
+*
+ */
 
-    public Window(){
-        setVisible(true);
-        setTitle("Log Game V0.3 pre Alpha");
-        setName("logGame v0.3");
-        setSize(gp.getWidth(),gp.getHeight());
-        setLocationRelativeTo(null);
-        gp.addKeyListener(inputHandler);
-        setDefaultCloseOperation(EXIT_ON_CLOSE);
-        //setResizable(false);
+public class Window extends JFrame {
+
+    Avatar player = new Avatar(400, 200, 30, 30);
+    KeyLogic inputHandler = new KeyLogic(player);
+    GamePanel gp = new GamePanel(player);
+
+    //visible to all threads
+    private volatile boolean running = true;
+
+    public Window() {
+        setTitle("Log Game V0.4 pre Alpha");
+        setName("logGame v0.4");
+
+        // gamepanel settings
         add(gp);
-        
+        gp.addKeyListener(inputHandler);
+        gp.setFocusable(true);
+        gp.requestFocusInWindow();
+
+        // Jframe settings
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
+        setResizable(false);
+        pack();
+        setLocationRelativeTo(null);
+        setVisible(true);
+       
         //init buffer (less screen tearing)
         gp.initBufferStrat();
         startGameLoop(gp);
 
     }
 
-    @SuppressWarnings("BusyWait")
+    //responsable for the loop for the game
     private void startGameLoop(GamePanel gp) {
-        new Thread(() -> {
-            //variables for slowing down game for playablity 
-            final int FPS = 100;
-            final long frameTime = 1000 / FPS;
 
-            while (true) {
-                //records current time to later see if it "wasted time"
-                long start = System.currentTimeMillis();
+        Thread gameThread = new Thread(() -> {
 
-                gp.render();
+            //these slow down game for playability
+            final int FPS = 60;
+            // since it's in nanotime the big number is exactly 1 second
+            final long frameTime = 1_000_000_000L / FPS;
+            long nextFrame = System.nanoTime();
+
+            //loop
+            while (running) {
+
+                // game panel updates/ playfield and character updates 
                 gp.updateLogic();
-                
-                //this sould always be zero (otherwise frames are dropped)
-                long elapsed = System.currentTimeMillis() - start;
-                long sleep = frameTime - elapsed;
+                gp.render();
 
-                if (sleep > 0) {
+                //records current time to later see if it "wasted time"
+                nextFrame += frameTime;
+
+                long remaining = nextFrame - System.nanoTime();
+
+                if (remaining > 0) {
+
                     //screen is frozen for sleep amount of time
-                    try {Thread.sleep(sleep);}
-                    catch (InterruptedException e) {}
+                    //keep sleeping until the next frame is actually ready
+                    while (remaining > 0) {
+                        LockSupport.parkNanos(remaining);
+                        remaining = nextFrame - System.nanoTime();
+                    }
 
+               } 
+
+               else if (remaining < -frameTime) {
+
+                    //prevents the game from trying to catch up endlessly
+                    nextFrame = System.nanoTime();
                 }
 
             }
 
-        }).start();
+        });
+
+        //preparing gamethread then starting
+        gameThread.setName("pain in ass");
+        gameThread.setDaemon(true);
+        gameThread.start();
 
     }
 
+    // creates window
     @SuppressWarnings("unused")
-    public static void main(String[] args) throws Exception {
-      SwingUtilities.invokeLater(()-> {Window window = new Window();});
-
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -> {
+            Window window = new Window();
+        });
     }
-
 }
