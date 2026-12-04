@@ -39,6 +39,10 @@ public abstract class Entity {
     // lifeforce
     protected int health;
 
+    // camera position
+    protected int cameraX;
+    protected int cameraY;
+
     public Entity(int posY, int posX, int width, int height) {
         // init being
         this.posY = posY;
@@ -56,11 +60,10 @@ public abstract class Entity {
 
     //draw to life
     public void drawEntity(Graphics2D g2d) {
-
-        g2d.setColor(Color.WHITE);
-
-        g2d.fillRect(posX, posY, width, height);
-    }
+    g2d.setColor(Color.WHITE);
+    g2d.fillRect(posX - cameraX,posY - cameraY,width,height);
+    
+}
 
     // getters
     public int getHealth() {
@@ -101,6 +104,12 @@ public abstract class Entity {
     public void entityDied() {
         entityAlive = false;
     }
+
+// updates camera position
+public void setCameraPosition(int x, int y) {
+    cameraX = x;
+    cameraY = y;
+}
 
     // these could be anything since it's the entity's script.
     public abstract int updateInstructions(Graphics2D g2d);

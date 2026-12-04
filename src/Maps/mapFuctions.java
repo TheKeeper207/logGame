@@ -50,12 +50,15 @@ public class mapFuctions {
 
     public static ArrayList<Entity> tempRemList = new ArrayList<>();
 
-    // X and Y cords for tiles
+    // X and Y cords for tiles and entity's
     public double tileSizeX = 40;
     public double tileSizeY = 40;
 
      final private int GRID_HEIGHT;
      final private int GRID_WIDTH;
+
+     int screenX;
+     int screenY;
 
     // defines start of end of the rows and columns
     private int startRow = 0;
@@ -99,6 +102,9 @@ public class mapFuctions {
      */
     public void paint(Graphics2D g2D) throws IOException {
 
+        int cameraX = PLAYER.getWorldX();
+        int cameraY = PLAYER.getWorldY();
+
         startCol = Math.max(0,(int)(-PLAYER.getWorldY() / tileSizeY));
 
         endCol = Math.min(GRID_WIDTH,(int)((PLAYER.getWorldY() + GAMEPANEL.getWidth() + 40) / tileSizeY) + 1);
@@ -116,8 +122,8 @@ public class mapFuctions {
                 int x = (int)(col * tileSizeX);
                 int y = (int)(row * tileSizeY);
 
-                int screenX = x - PLAYER.getWorldX();
-                int screenY = y - PLAYER.getWorldY();
+                screenX = x - cameraX;
+                screenY = y - cameraY;
 
                 // spawns based on hexes gathered from the map
                 switch (grid[row][col]) {
@@ -221,11 +227,16 @@ public class mapFuctions {
      */
     public void handleEntities(Graphics2D g2D) throws IOException {
 
+        int cameraX = PLAYER.getWorldX();
+        int cameraY = PLAYER.getWorldY();
+
         // update all permanent spawners
         for (Spawner s : spawnerList.values()) {
 
-            double dx = s.getPosX() - PLAYER.getWorldX();
-            double dy = s.getPosY() - PLAYER.getWorldY();
+            s.setCameraPosition(cameraX,cameraY);
+
+            double dx = s.getPosX() - cameraX;
+            double dy = s.getPosY() - cameraY;
 
             double distanceSquared = dx * dx + dy * dy;
 
@@ -246,18 +257,19 @@ public class mapFuctions {
 
             Entity e = activeEntities.get(i);
 
+             e.setCameraPosition(PLAYER.getWorldX(),PLAYER.getWorldY());
+
             if (e.updateInstructions(g2D) <= 0) {
-
                 e.deathInstructions(g2D);
+                activeEntities.remove(i);
 
-                tempRemList.add(e);
             }
+
         }
+        
+       // depercated
+       // tempRemList.clear();
 
-        // remove dead entities
-        activeEntities.removeAll(tempRemList);
-
-        tempRemList.clear();
     }
 
     /*

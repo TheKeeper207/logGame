@@ -16,11 +16,10 @@ public class pinky extends Entity {
 
     // draws itself
     public void drawPink(Graphics2D g2d) {
+    g2d.setColor(Color.PINK);
+    g2d.fillRect(posX - cameraX,posY - cameraY,width,height);
 
-        g2d.setColor(Color.PINK);
-
-        g2d.fillRect(posX, posY, width, height);
-    }
+}
 
     // simple move command thats screen dependent
     public void move(int speed) {
@@ -38,14 +37,10 @@ public class pinky extends Entity {
     public int updateInstructions(Graphics2D g2d) {
         // will draw itself while moving, if it reaches end of screen, it "dies".
         drawPink(g2d);
-
         move(2);
+       if (posX - cameraX > 480 || posX - cameraX < -40) {health = 0;}
+       return health;
 
-        if (posX > 480 || posX < -40) {
-            health = 0;
-        }
-
-        return health;
     }
 
     @Override

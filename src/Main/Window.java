@@ -31,8 +31,8 @@ public class Window extends JFrame {
     private volatile boolean running = true;
 
     public Window() {
-        setTitle("Log Game V0.4 pre Alpha");
-        setName("logGame v0.4");
+        setTitle("Log Game Alpha V0.4.1 ");
+        setName("logGame v0.4.1");
 
         // gamepanel settings
         add(gp);
@@ -42,7 +42,7 @@ public class Window extends JFrame {
 
         // Jframe settings
         setDefaultCloseOperation(EXIT_ON_CLOSE);
-        setResizable(false);
+        //setResizable(false);
         pack();
         setLocationRelativeTo(null);
         setVisible(true);

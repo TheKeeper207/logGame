@@ -13,19 +13,19 @@ public class Ground extends Blocks {
 
     @Override
     public Rectangle mainHitbox() {
-        return new Rectangle(posX, posY, width, height);
+        return new Rectangle(posX,posY,width,height);
 
     }
 
     @Override
     public void showHitbox(Graphics2D g2d, int posX, int posY) {
-        g2d.clearRect(posX, posY, width, height);
+        g2d.clearRect(posX,posY,width,height);
 
     }
 
     @Override
     public void draw(Graphics2D g2d) {
-        g2d.clearRect(posX, posY, width, height);
+        g2d.clearRect(posX,posY,width,height);
     }
 
     @Override

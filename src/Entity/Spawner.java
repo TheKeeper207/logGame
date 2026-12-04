@@ -21,7 +21,7 @@ public class Spawner extends Entity {
 
     // plans to change value based on future maps.
     public Random rand = new Random();
-    public int fun_val = 100;
+    public int fun_val = 50;
 
     public Spawner(int posY, int posX, Supplier<Entity> entityFactory) {
         super(posY, posX, 10, 10);
@@ -30,7 +30,7 @@ public class Spawner extends Entity {
 
     @Override
     public int updateInstructions(Graphics2D g2d) {
-
+        drawEntity(g2d);
         // only spawn if the previous entity has died
         if (!spawnPending) {
 
@@ -74,9 +74,7 @@ public class Spawner extends Entity {
     public void setFunVal(int value) {
 
         if (value < 2) {
-            throw new IllegalArgumentException(
-                    "Spawn value must be at least 2"
-            );
+            throw new IllegalArgumentException("Spawn value must be at least 2");
         }
 
         fun_val = value;
